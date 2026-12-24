@@ -118,8 +118,8 @@ class MainActivity : AppCompatActivity() {
         // ── 3. Config ──
         container.addView(sectionLabel("CONFIGURATION"))
         val configCard = cardLayout()
-        signalingUrlField = configRow(configCard, "Signaling URL", "ws://192.168.1.9:8787")
-        tokenField = configRow(configCard, "Token", "dev-token")
+        signalingUrlField = configRow(configCard, "Signaling URL", "ws://<host-lan-ip>:8787")
+        tokenField = configRow(configCard, "Token", "")
         deviceIdField = configRow(configCard, "Android Device ID", "android-phone-001")
         questDeviceIdField = configRow(configCard, "Quest Device ID", "quest-3s-001")
         sessionIdField = configRow(configCard, "Session ID", "local-session-001")

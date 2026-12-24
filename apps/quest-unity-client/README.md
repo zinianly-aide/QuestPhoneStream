@@ -17,7 +17,7 @@ Open this folder with Unity 6 or Unity 2022 LTS. The scripts are intentionally s
 ## Runtime Defaults
 
 - Signaling URL: `ws://<host-lan-ip>:8787`
-- Token: `dev-token`
+- Token: the token printed by the signaling server at startup (or `SIGNALING_TOKEN` in `.env`)
 - Android device id: `android-phone-001`
 - Quest device id: `quest-3s-001`
 - Session id: `local-session-001`

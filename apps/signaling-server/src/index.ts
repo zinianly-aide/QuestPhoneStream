@@ -1,4 +1,5 @@
 import https from "node:https";
+import { randomBytes } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
 import { parseClientMessage, serialize, type ClientMessage, type ClientRole, type RelayMessage, type ServerMessage } from "./protocol.js";
 
@@ -32,7 +33,18 @@ export interface RunningSignalingServer {
   close: () => Promise<void>;
 }
 
-const DEFAULT_TOKEN = "dev-token";
+function generateToken(): string {
+  return randomBytes(16).toString("hex");
+}
+
+function resolveToken(): string {
+  const configured = process.env.SIGNALING_TOKEN?.trim();
+  if (configured) return configured;
+  const generated = generateToken();
+  console.log(`[QuestPhoneStream] SIGNALING_TOKEN not set; generated token for this run: ${generated}`);
+  console.log("[QuestPhoneStream] Enter this token in the Android, Quest and web clients, or set SIGNALING_TOKEN in .env to keep a stable token.");
+  return generated;
+}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   // Load dotenv only in standalone mode
@@ -52,7 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(`[QuestPhoneStream] WSS signaling server listening on wss://${host}:${port}`);
       });
       startSignalingServer({
-        token: process.env.SIGNALING_TOKEN ?? DEFAULT_TOKEN,
+        token: resolveToken(),
         heartbeatTimeoutMs: Number(process.env.HEARTBEAT_TIMEOUT_MS ?? 45_000),
         pingIntervalMs: Number(process.env.PING_INTERVAL_MS ?? 15_000),
         server,
@@ -62,7 +74,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     startSignalingServer({
       host,
       port,
-      token: process.env.SIGNALING_TOKEN ?? DEFAULT_TOKEN,
+      token: resolveToken(),
       heartbeatTimeoutMs: Number(process.env.HEARTBEAT_TIMEOUT_MS ?? 45_000),
       pingIntervalMs: Number(process.env.PING_INTERVAL_MS ?? 15_000),
     });
@@ -72,7 +84,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 export function startSignalingServer(options: SignalingServerOptions = {}): RunningSignalingServer {
   const host = options.host ?? "0.0.0.0";
   const port = options.port ?? 8787;
-  const token = options.token ?? DEFAULT_TOKEN;
+  const token = options.token ?? generateToken();
   const heartbeatTimeoutMs = options.heartbeatTimeoutMs ?? 45_000;
   const pingIntervalMs = options.pingIntervalMs ?? 15_000;
 

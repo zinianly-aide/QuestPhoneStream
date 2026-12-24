@@ -7,12 +7,16 @@
  *   - HTTP GET /health  → ok
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomBytes } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { startSignalingServer } from "../apps/signaling-server/src/index.js";
 
 const PORT = Number(process.env.SIGNALING_PORT ?? 8787);
-const TOKEN = process.env.SIGNALING_TOKEN ?? "dev-token";
+const TOKEN = process.env.SIGNALING_TOKEN?.trim() || randomBytes(16).toString("hex");
+if (!process.env.SIGNALING_TOKEN?.trim()) {
+  console.log(`[QuestPhoneStream] SIGNALING_TOKEN not set; generated token for this run: ${TOKEN}`);
+}
 const CERT_PATH = process.env.SIGNALING_CERT;
 const KEY_PATH = process.env.SIGNALING_KEY;
 const VIEWER_DIR = process.env.VIEWER_DIR ?? join(import.meta.dirname, "../apps/web-viewer");

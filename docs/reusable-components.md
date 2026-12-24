@@ -108,7 +108,7 @@ await signalingClient.ConnectAsync();
 // 2. Register device
 await signalingClient.SendAsync(new SignalMessage {
     type = "register",
-    token = "dev-token",
+    token = "<your-token>",
     role = "quest",
     deviceId = "quest-3s-001"
 });

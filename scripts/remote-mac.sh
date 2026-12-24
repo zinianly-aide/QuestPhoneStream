@@ -20,7 +20,7 @@ VIEWER_DIR="$REPO_DIR/apps/web-viewer"
 
 # ---- 配置 (可修改) ----
 SIGNALING_PORT="${SIGNALING_PORT:-8787}"
-SIGNALING_TOKEN="${SIGNALING_TOKEN:-dev-token}"
+SIGNALING_TOKEN="${SIGNALING_TOKEN:-$(openssl rand -hex 16)}"
 HEARTBEAT_TIMEOUT_MS="${HEARTBEAT_TIMEOUT_MS:-45000}"
 PING_INTERVAL_MS="${PING_INTERVAL_MS:-15000}"
 # ---- WSS 配置 (可选, 手机无 cleartext 权限时启用) ----

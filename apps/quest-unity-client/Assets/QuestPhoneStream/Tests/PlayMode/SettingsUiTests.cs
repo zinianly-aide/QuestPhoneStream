@@ -74,7 +74,7 @@ namespace QuestPhoneStream.Tests
             var ui = CreateUi();
             // Keep this geometry test independent of a developer's saved device settings.
             ui.signalingUrlInput.text = "ws://192.168.1.11:8787";
-            ui.tokenInput.text = "dev-token";
+            ui.tokenInput.text = "test-token";
             ui.questDeviceIdInput.text = "quest-3s-001";
             ui.androidDeviceIdInput.text = "android-phone-001";
             ui.sessionIdInput.text = "local-session-001";

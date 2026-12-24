@@ -3,8 +3,8 @@ import { SignalingClient, type SignalingState } from './signaling';
 import type { SignalingConfig } from './signaling';
 
 const DEFAULT_CONFIG: SignalingConfig = {
-  url: 'ws://192.168.1.10:8787',
-  token: 'dev-token',
+  url: 'ws://<host-lan-ip>:8787',
+  token: '',
   role: 'quest',
   deviceId: 'quest-3s-001',
 };
