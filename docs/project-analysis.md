@@ -58,7 +58,7 @@ QuestPhoneStream is a system that streams an Android phone screen to Meta Quest 
 
 ### Default Values
 - Signaling URL: `ws://<host-lan-ip>:8787`
-- Token: `dev-token`
+- Token: the token printed by the signaling server at startup (or `SIGNALING_TOKEN` in `.env`)
 - Android Device ID: `android-phone-001`
 - Quest Device ID: `quest-3s-001`
 - Session ID: `local-session-001`

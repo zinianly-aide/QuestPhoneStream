@@ -9,5 +9,5 @@ if [ ! -f .env ]; then
 fi
 
 pnpm install
-SIGNALING_TOKEN="${SIGNALING_TOKEN:-dev-token}" pnpm dev
+pnpm dev
 

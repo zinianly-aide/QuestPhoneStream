@@ -39,7 +39,7 @@ tailscale ip -4
 | 字段 | 值 |
 |------|-----|
 | Signaling URL | `ws://<MAC_TAILSCALE_IP>:8787` |
-| Token | `dev-token` |
+| Token | the token printed by the signaling server at startup (or `SIGNALING_TOKEN` in `.env`) |
 | Android Device ID | `android-phone-001` |
 | Quest Device ID | `quest-3s-001` |
 | Session ID | `local-session-001` |

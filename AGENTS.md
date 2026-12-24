@@ -50,7 +50,7 @@ scripts/doctor.sh   # verifies adb, java, gradle, Android SDK, Unity
 ## Development
 
 1. Start signaling: `scripts/dev-start.sh` (copies `.env.example` → `.env` if missing, then runs pnpm dev)
-2. Default token: `dev-token` (set in `.env` via `SIGNALING_TOKEN`)
+2. Default token: the token printed by the signaling server at startup (or `SIGNALING_TOKEN` in `.env`) (set in `.env` via `SIGNALING_TOKEN`)
 3. Default signaling port: `8787`
 4. Tests use port 0 (random) to avoid conflicts — safe to run in parallel
 
