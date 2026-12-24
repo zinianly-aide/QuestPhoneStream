@@ -52,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     private val logEntries = mutableListOf<String>()
     private lateinit var logContainer: LinearLayout
 
+    // --- Persisted config ---
+    private lateinit var configStore: ConfigStore
+
     // --- State ---
     private var isStreaming = false
     private var currentSignalingState = ConnectionState.IDLE
@@ -87,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configStore = ConfigStore(this)
         maybeRequestNotificationPermission()
 
         val root = ScrollView(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT) }
@@ -118,11 +122,11 @@ class MainActivity : AppCompatActivity() {
         // ── 3. Config ──
         container.addView(sectionLabel("CONFIGURATION"))
         val configCard = cardLayout()
-        signalingUrlField = configRow(configCard, "Signaling URL", "ws://<host-lan-ip>:8787")
-        tokenField = configRow(configCard, "Token", "")
-        deviceIdField = configRow(configCard, "Android Device ID", "android-phone-001")
-        questDeviceIdField = configRow(configCard, "Quest Device ID", "quest-3s-001")
-        sessionIdField = configRow(configCard, "Session ID", "local-session-001")
+        signalingUrlField = configRow(configCard, "Signaling URL", configStore.signalingUrl)
+        tokenField = configRow(configCard, "Token", configStore.token)
+        deviceIdField = configRow(configCard, "Android Device ID", configStore.deviceId)
+        questDeviceIdField = configRow(configCard, "Quest Device ID", configStore.questDeviceId)
+        sessionIdField = configRow(configCard, "Session ID", configStore.sessionId)
         container.addView(configCard)
 
         signalingUrlField.setOnFocusChangeListener { _, _ -> updateUrlModeIndicator() }
@@ -199,7 +203,24 @@ class MainActivity : AppCompatActivity() {
 
     // ─── Actions ───
 
+    private fun persistConfig() {
+        if (!::configStore.isInitialized) return
+        configStore.save(
+            signalingUrl = signalingUrlField.text.toString(),
+            token = tokenField.text.toString(),
+            deviceId = deviceIdField.text.toString(),
+            questDeviceId = questDeviceIdField.text.toString(),
+            sessionId = sessionIdField.text.toString()
+        )
+    }
+
+    override fun onPause() {
+        super.onPause()
+        persistConfig()
+    }
+
     private fun testConnection() {
+        persistConfig()
         val url = signalingUrlField.text.toString().trim()
         if (url.isEmpty()) {
             addLog("ERROR: Signaling URL is empty")
@@ -250,6 +271,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startStream() {
+        persistConfig()
         val url = signalingUrlField.text.toString().trim()
         if (url.isEmpty()) {
             addLog("ERROR: Signaling URL is empty, cannot start")
