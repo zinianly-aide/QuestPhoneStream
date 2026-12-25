@@ -1,0 +1,91 @@
+export interface PullRequestSummary {
+  repo: string;
+  number: number;
+  title: string;
+  url: string;
+  state: string;
+  draft: boolean;
+  headRef: string;
+  baseRef: string;
+  updatedAt: string;
+  ci: "success" | "failure" | "pending" | "none";
+}
+
+export interface RepoSummary {
+  repo: string;
+  openPullRequests: PullRequestSummary[];
+}
+
+export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
+const API = "https://api.github.com";
+
+export class GitHubClient {
+  constructor(
+    private readonly token: string,
+    private readonly fetchFn: FetchFn = fetch
+  ) {}
+
+  private async request(path: string, init: RequestInit = {}): Promise<any> {
+    const res = await this.fetchFn(`${API}${path}`, {
+      ...init,
+      headers: {
+        Accept: "application/vnd.github+json",
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        ...(init.headers ?? {})
+      }
+    });
+    if (!res.ok) throw new Error(`GitHub ${res.status} for ${path}`);
+    return res.json();
+  }
+
+  async repoSummary(owner: string, repo: string): Promise<RepoSummary> {
+    const prs = await this.request(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`);
+    const summaries: PullRequestSummary[] = [];
+    for (const pr of prs) {
+      summaries.push({
+        repo,
+        number: pr.number,
+        title: pr.title,
+        url: pr.html_url,
+        state: pr.state,
+        draft: Boolean(pr.draft),
+        headRef: pr.head?.ref ?? "",
+        baseRef: pr.base?.ref ?? "",
+        updatedAt: pr.updated_at,
+        ci: await this.ciStatus(owner, repo, pr.head?.sha)
+      });
+    }
+    return { repo, openPullRequests: summaries };
+  }
+
+  private async ciStatus(owner: string, repo: string, sha?: string): Promise<PullRequestSummary["ci"]> {
+    if (!sha) return "none";
+    try {
+      const data = await this.request(`/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=20`);
+      const runs = data.check_runs ?? [];
+      if (runs.length === 0) return "none";
+      if (runs.some((r: any) => r.status !== "completed")) return "pending";
+      if (runs.some((r: any) => r.conclusion === "failure")) return "failure";
+      return "success";
+    } catch {
+      return "none";
+    }
+  }
+
+  async mergePullRequest(owner: string, repo: string, number: number): Promise<{ merged: boolean; sha?: string }> {
+    const data = await this.request(`/repos/${owner}/${repo}/pulls/${number}/merge`, {
+      method: "PUT",
+      body: JSON.stringify({ merge_method: "squash" })
+    });
+    return { merged: Boolean(data.merged), sha: data.sha };
+  }
+
+  async commentOnPullRequest(owner: string, repo: string, number: number, body: string): Promise<{ url: string }> {
+    const data = await this.request(`/repos/${owner}/${repo}/issues/${number}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body })
+    });
+    return { url: data.html_url };
+  }
+}
