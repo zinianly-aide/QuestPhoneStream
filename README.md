@@ -17,12 +17,21 @@ Quest 3S Unity Client
   XR ray hit UV -> Android coordinates -> DataChannel control JSON
 ```
 
+## Prerequisites
+
+- Node.js 20+ and pnpm 9 (`corepack enable` or `npm i -g pnpm`)
+- JDK 17 and Android SDK (compileSdk 36) for the Android agent
+- Unity 2022 LTS or Unity 6 with Android Build Support (ARM64) for the Quest client
+- Meta Quest 3/3S with developer mode enabled
+- Phone, Quest and host computer on the same Wi-Fi network
+
 ## Quick Start
 
-Check local tooling:
+Check local tooling (use `bash` explicitly; script executable bits may not
+survive every clone):
 
 ```bash
-scripts/doctor.sh
+bash scripts/doctor.sh
 ```
 
 Start signaling:
@@ -45,9 +54,9 @@ adb shell am start -n com.questphonestream.agent/.MainActivity
 
 Unity Quest client:
 
-1. Open `apps/quest-unity-client` in Unity 2022 LTS or Unity 6.
+1. Open `apps/quest-unity-client` in Unity 2022 LTS or Unity 6 (with Android Build Support).
 2. Install packages from `Packages/manifest.json`.
-3. Create a scene with the scripts in `Assets/QuestPhoneStream/Scripts`.
+3. Create a scene with the scripts in `Assets/QuestPhoneStream/Scripts` (a prebuilt scene is not included yet; this is the slowest manual step).
 4. Build for Android ARM64 and install to Quest.
 
 ## Default Local Values
