@@ -40,4 +40,44 @@ describe("GitHubClient.repoSummary", () => {
     expect(summary.openPullRequests[0].ci).toBe("failure");
     expect(summary.openPullRequests[0].number).toBe(12);
   });
+
+  it.each(["timed_out", "cancelled", "action_required", "startup_failure"])(
+    "does not report %s checks as success",
+    async (conclusion) => {
+      const client = new GitHubClient("token", fakeFetch({
+        "/repos/o/r/pulls": [{
+          number: 13, title: "feat: y", html_url: "https://example.com/13",
+          state: "open", draft: false, updated_at: "2026-12-25T00:00:00Z",
+          head: { ref: "feat/y", sha: "def" }, base: { ref: "main" }
+        }],
+        "/repos/o/r/commits/def/check-runs": {
+          total_count: 1,
+          check_runs: [{ status: "completed", conclusion }]
+        }
+      }) as any);
+      const summary = await client.repoSummary("o", "r");
+      expect(summary.openPullRequests[0].ci).toBe("failure");
+    }
+  );
+
+  it("fetches later check-run pages before aggregating CI", async () => {
+    const pages: Record<string, unknown> = {
+      "1": { total_count: 2, check_runs: [{ status: "completed", conclusion: "success" }] },
+      "2": { total_count: 2, check_runs: [{ status: "completed", conclusion: "failure" }] }
+    };
+    const fetchFn = async (url: string) => {
+      const parsed = new URL(url);
+      if (parsed.pathname.endsWith("/pulls")) {
+        return new Response(JSON.stringify([{
+          number: 14, title: "feat: z", html_url: "https://example.com/14",
+          state: "open", draft: false, updated_at: "2026-12-25T00:00:00Z",
+          head: { ref: "feat/z", sha: "ghi" }, base: { ref: "main" }
+        }]), { status: 200 });
+      }
+      return new Response(JSON.stringify(pages[parsed.searchParams.get("page") ?? "1"]), { status: 200 });
+    };
+    const client = new GitHubClient("token", fetchFn as any);
+    const summary = await client.repoSummary("o", "r");
+    expect(summary.openPullRequests[0].ci).toBe("failure");
+  });
 });

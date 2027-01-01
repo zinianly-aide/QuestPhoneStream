@@ -62,11 +62,27 @@ export class GitHubClient {
   private async ciStatus(owner: string, repo: string, sha?: string): Promise<PullRequestSummary["ci"]> {
     if (!sha) return "none";
     try {
-      const data = await this.request(`/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=20`);
-      const runs = data.check_runs ?? [];
+      // Follow pagination: a failing or running check beyond the first
+      // page must not be hidden behind a page of passing checks.
+      const runs: any[] = [];
+      for (let page = 1; ; page++) {
+        const data = await this.request(
+          `/repos/${owner}/${repo}/commits/${sha}/check-runs?per_page=100&page=${page}`
+        );
+        const batch = data.check_runs ?? [];
+        runs.push(...batch);
+        const total = typeof data.total_count === "number" ? data.total_count : runs.length;
+        if (batch.length === 0 || runs.length >= total) break;
+      }
       if (runs.length === 0) return "none";
+      // Only success / neutral / skipped count as passing. Everything else
+      // (failure, timed_out, cancelled, action_required, startup_failure,
+      // stale, ...) means CI did not pass and must not read as success.
+      const passing = new Set(["success", "neutral", "skipped"]);
+      if (runs.some((r: any) => r.status === "completed" && !passing.has(r.conclusion))) {
+        return "failure";
+      }
       if (runs.some((r: any) => r.status !== "completed")) return "pending";
-      if (runs.some((r: any) => r.conclusion === "failure")) return "failure";
       return "success";
     } catch {
       return "none";
