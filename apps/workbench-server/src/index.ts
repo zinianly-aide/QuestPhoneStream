@@ -43,7 +43,15 @@ function authorized(req: IncomingMessage): boolean {
 }
 
 export async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const url = new URL(req.url ?? "/", "http://localhost");
+  let url: URL;
+  try {
+    // Malformed absolute request targets (e.g. "GET http://[ HTTP/1.1")
+    // pass the HTTP parser but throw here; that must be a 400, not an
+    // unhandled rejection that terminates the process.
+    url = new URL(req.url ?? "/", "http://localhost");
+  } catch {
+    return send(res, 400, { error: "bad_request_target" });
+  }
   try {
     if (req.method === "GET" && url.pathname === "/health") {
       return send(res, 200, { ok: true, service: "workbench" });

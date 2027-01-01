@@ -40,7 +40,17 @@ export class GitHubClient {
   }
 
   async repoSummary(owner: string, repo: string): Promise<RepoSummary> {
-    const prs = await this.request(`/repos/${owner}/${repo}/pulls?state=open&per_page=20`);
+    // Follow pagination: repos with more than one page of open PRs must
+    // not silently lose the older ones (and their CI states).
+    const prs: any[] = [];
+    for (let page = 1; ; page++) {
+      const batch = await this.request(
+        `/repos/${owner}/${repo}/pulls?state=open&per_page=100&page=${page}`
+      );
+      if (!Array.isArray(batch) || batch.length === 0) break;
+      prs.push(...batch);
+      if (batch.length < 100) break;
+    }
     const summaries: PullRequestSummary[] = [];
     for (const pr of prs) {
       summaries.push({

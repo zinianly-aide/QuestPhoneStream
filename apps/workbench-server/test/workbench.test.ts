@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GitHubClient } from "../src/github.js";
+import { handle } from "../src/index.js";
 import { planProgress } from "../src/plan.js";
 
 function fakeFetch(routes: Record<string, unknown>) {
@@ -79,5 +80,49 @@ describe("GitHubClient.repoSummary", () => {
     const client = new GitHubClient("token", fetchFn as any);
     const summary = await client.repoSummary("o", "r");
     expect(summary.openPullRequests[0].ci).toBe("failure");
+  });
+});
+
+describe("GitHubClient.repoSummary PR pagination", () => {
+  it("fetches later open-PR pages instead of truncating", async () => {
+    const mkPr = (n: number) => ({
+      number: n, title: `pr ${n}`, html_url: `https://example.com/${n}`,
+      state: "open", draft: false, updated_at: "2026-12-25T00:00:00Z",
+      head: { ref: `feat/${n}`, sha: `sha${n}` }, base: { ref: "main" }
+    });
+    const fetchFn = async (url: string) => {
+      const parsed = new URL(url);
+      if (parsed.pathname.endsWith("/pulls")) {
+        const page = parsed.searchParams.get("page");
+        const body = page === "2" ? [mkPr(101)] : Array.from({ length: 100 }, (_, i) => mkPr(i + 1));
+        return new Response(JSON.stringify(body), { status: 200 });
+      }
+      return new Response(JSON.stringify({ total_count: 0, check_runs: [] }), { status: 200 });
+    };
+    const client = new GitHubClient("token", fetchFn as any);
+    const summary = await client.repoSummary("o", "r");
+    expect(summary.openPullRequests).toHaveLength(101);
+    expect(summary.openPullRequests[100].number).toBe(101);
+  });
+});
+
+describe("handle malformed request target", () => {
+  it("returns 400 instead of throwing on unparseable URL", async () => {
+    let status = 0; let payload = "";
+    const req: any = { method: "GET", url: "http://[", headers: {} };
+    const res: any = {
+      writeHead: (s: number) => { status = s; },
+      end: (p: string) => { payload = p; }
+    };
+    await expect(handle(req, res)).resolves.toBeUndefined();
+    expect(status).toBe(400);
+    expect(JSON.parse(payload).error).toBe("bad_request_target");
+  });
+  it("still serves /health", async () => {
+    let status = 0;
+    const req: any = { method: "GET", url: "/health", headers: {} };
+    const res: any = { writeHead: (s: number) => { status = s; }, end: () => {} };
+    await handle(req, res);
+    expect(status).toBe(200);
   });
 });
